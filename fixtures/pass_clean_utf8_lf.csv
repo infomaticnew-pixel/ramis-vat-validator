@@ -1,0 +1,4 @@
+tin,invoice_no,inv_date,description,taxable_value,vat,total
+111222333,INV-2026-0001,2026-12-01,Monthly bookkeeping,100000.00,18000.00,118000.00
+111222334,INV-2026-0002,2026-12-05,"Advisory, Q4 tax review",250000.00,45000.00,295000.00
+

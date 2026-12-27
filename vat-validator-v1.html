@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RAMIS VAT Pre-Validator (Local-Only)</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --panel-2: #0b1220;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --border: #334155;
+      --accent: #38bdf8;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --err: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+    header {
+      border-bottom: 1px solid var(--border);
+      background: var(--panel-2);
+      padding: 16px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .brand h1 { margin: 0; font-size: 1.15rem; }
+    .brand p { margin: 2px 0 0; color: var(--muted); font-size: 0.85rem; }
+    .badges { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .badge {
+      font-size: 0.78rem;
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: rgba(34, 197, 94, 0.12);
+      color: #86efac;
+      font-weight: 600;
+    }
+    .badge.rule { background: rgba(56, 189, 248, 0.12); color: #7dd3fc; }
+    a.back-link {
+      color: var(--accent);
+      text-decoration: none;
+      font-size: 0.82rem;
+      font-weight: 600;
+    }
+    main { max-width: 1280px; margin: 20px auto; padding: 0 20px 48px; }
+    .grid-2 { display: grid; grid-template-columns: 1.2fr 1fr; gap: 16px; }
+    @media (max-width: 900px) { .grid-2 { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+    }
+    .dropzone {
+      border: 2px dashed var(--border);
+      border-radius: 10px;
+      padding: 28px;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .dropzone.dragover { border-color: var(--accent); background: rgba(56, 189, 248, 0.08); }
+    .controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin-top: 12px; }
+    label { display: block; font-size: 0.78rem; color: var(--muted); margin-bottom: 4px; }
+    input, select, button {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      font-size: 0.88rem;
+    }
+    button { cursor: pointer; font-weight: 600; background: #0284c7; border-color: #0369a1; }
+    button.secondary { background: var(--panel-2); border-color: var(--border); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .stats { display: flex; flex-wrap: wrap; gap: 10px; margin: 14px 0; }
+    .stat {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 14px;
+      min-width: 120px;
+    }
+    .stat .num { font-size: 1.25rem; font-weight: 700; }
+    .stat.err .num { color: #fca5a5; }
+    .stat.warn .num { color: #fcd34d; }
+    .stat.ok .num { color: #86efac; }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; margin: 12px 0; }
+    .filters { display: flex; gap: 8px; flex-wrap: wrap; }
+    .filters button { width: auto; padding: 6px 12px; font-size: 0.82rem; }
+    .filters button.active { outline: 2px solid var(--accent); }
+    .table-wrap { overflow: auto; max-height: 520px; border: 1px solid var(--border); border-radius: 8px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.83rem; }
+    th, td { border-bottom: 1px solid var(--border); padding: 7px 10px; text-align: left; white-space: nowrap; }
+    th { position: sticky; top: 0; background: var(--panel-2); z-index: 1; }
+    tr.row-err { background: rgba(239, 68, 68, 0.12); }
+    tr.row-warn { background: rgba(245, 158, 11, 0.09); }
+    td.cell-err { outline: 2px solid var(--err); outline-offset: -2px; background: rgba(239, 68, 68, 0.25); }
+    td.cell-warn { outline: 2px solid var(--warn); outline-offset: -2px; background: rgba(245, 158, 11, 0.22); }
+    .issues { margin-top: 14px; display: grid; gap: 6px; max-height: 240px; overflow: auto; }
+    .issue { font-size: 0.82rem; padding: 8px 10px; border-radius: 6px; border-left: 4px solid var(--warn); background: var(--panel-2); }
+    .issue.error { border-left-color: var(--err); }
+    .disclaimer { margin-top: 16px; font-size: 0.78rem; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <a class="back-link" href="./index.html">← Suite Launcher</a>
+      <h1>RAMIS VAT &amp; Schedule Pre-Validator</h1>
+      <p>100% browser-side validation — no uploads, no backend, no subscriptions</p>
+    </div>
+    <div class="badges">
+      <span class="badge">Zero-Upload / Local-Only</span>
+      <span class="badge rule" id="ruleBadge">Rule Pack: Loading...</span>
+    </div>
+  </header>
+
+  <main>
+    <div class="grid-2">
+      <section class="card">
+        <div id="dropzone" class="dropzone" tabindex="0">
+          <strong>Drop RAMIS CSV here</strong> or click to select a local file
+          <div style="color: var(--muted); font-size: 0.82rem; margin-top: 4px;">
+            Supports RFC-4180 quotes, CRLF/LF, BOM detection, and trailing blank lines
+          </div>
+          <input id="fileInput" type="file" accept=".csv,text/csv" hidden />
+        </div>
+
+        <div class="controls">
+          <div>
+            <label for="toleranceInput">VAT Tolerance (LKR)</label>
+            <input id="toleranceInput" type="number" step="0.01" min="0" value="0.05" />
+          </div>
+          <div>
+            <label for="eolSelect">Export Line Endings</label>
+            <select id="eolSelect">
+              <option value="\n">LF (\n)</option>
+              <option value="\r\n">CRLF (\r\n)</option>
+            </select>
+          </div>
+          <div>
+            <label for="sampleBtn">Quick Test</label>
+            <button id="sampleBtn" type="button" class="secondary">Load Synthetic Sample</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <strong>Column Mapping (Auto-Detected)</strong>
+        <div class="controls" style="margin-top: 10px;">
+          <div><label for="colTin">TIN (9-digit)</label><select id="colTin"></select></div>
+          <div><label for="colInv">Invoice No</label><select id="colInv"></select></div>
+          <div><label for="colDate">Date (YYYY-MM-DD)</label><select id="colDate"></select></div>
+          <div><label for="colBase">Taxable Value</label><select id="colBase"></select></div>
+          <div><label for="colVat">VAT (18%)</label><select id="colVat"></select></div>
+          <div><label for="colTotal">Total</label><select id="colTotal"></select></div>
+        </div>
+        <div class="controls" style="margin-top: 12px;">
+          <button id="exportCleanBtn" type="button" disabled>Download Cleaned CSV (No BOM)</button>
+          <button id="exportReportBtn" type="button" class="secondary" disabled>Download Error Report (JSON)</button>
+        </div>
+      </section>
+    </div>
+
+    <div id="fileBanner" class="disclaimer"></div>
+
+    <div class="stats">
+      <div class="stat"><div class="num" id="statRows">0</div><div>Data Rows</div></div>
+      <div class="stat ok"><div class="num" id="statValid">0</div><div>Clean Rows</div></div>
+      <div class="stat err"><div class="num" id="statErr">0</div><div>Errors</div></div>
+      <div class="stat warn"><div class="num" id="statWarn">0</div><div>Warnings</div></div>
+    </div>
+
+    <section class="card">
+      <div class="toolbar">
+        <div class="filters">
+          <button id="filterAll" type="button" class="secondary active">All Rows</button>
+          <button id="filterErr" type="button" class="secondary">Errors Only</button>
+          <button id="filterWarn" type="button" class="secondary">Warnings / Errors</button>
+        </div>
+        <span id="metaInfo" style="color: var(--muted); font-size: 0.82rem;"></span>
+      </div>
+      <div class="table-wrap">
+        <table id="grid"><thead></thead><tbody></tbody></table>
+      </div>
+      <div id="issuesList" class="issues"></div>
+    </section>
+
+    <p class="disclaimer">
+      <strong>Non-Reliance &amp; Verification Notice:</strong> Pre-validation checks formatting, arithmetic, and duplicates locally in your browser; it does not replace official IRD/RAMIS portal sign-off. To verify zero network traffic, open DevTools → Network, clear requests, and drop a CSV—nothing should leave your device.
+    </p>
+  </main>
+
+  <script type="module">
+    import {
+      DEFAULT_RULE_PACK,
+      detectBom,
+      parseCsv,
+      isValidIsoDate,
+      parseNumber,
+      buildCleanCsv
+    } from "./core/parser.js";
+
+    let activeRulePack = { ...DEFAULT_RULE_PACK };
+    let state = {
+      fileName: "",
+      hasBom: false,
+      headers: [],
+      rows: [],
+      issues: [],
+      rowMeta: [],
+      filter: "all"
+    };
+
+    async function loadRulePack() {
+      try {
+        const res = await fetch("./rules/vat-schedule.json", { cache: "no-store" });
+        if (!res.ok) return;
+        const json = await res.json();
+        activeRulePack = {
+          ...DEFAULT_RULE_PACK,
+          id: json.rulePackId || DEFAULT_RULE_PACK.id,
+          gazetteRef: json.gazetteRef || DEFAULT_RULE_PACK.gazetteRef,
+          effectiveDate: json.effectiveDate || DEFAULT_RULE_PACK.effectiveDate,
+          status: json.status || DEFAULT_RULE_PACK.status,
+          vatRate: json.vat?.rate ?? DEFAULT_RULE_PACK.vatRate,
+          defaultToleranceLkr: json.vat?.defaultToleranceLkr ?? DEFAULT_RULE_PACK.defaultToleranceLkr,
+          hardDriftCapLkr: json.vat?.hardDriftCapLkr ?? 1.0,
+          tinPattern: json.checks?.tin9Digit?.pattern || "^\\d{9}$",
+          aliases: json.columnAliases || null
+        };
+        const tolInput = document.getElementById("toleranceInput");
+        if (tolInput && !state.headers.length) {
+          tolInput.value = String(activeRulePack.defaultToleranceLkr);
+        }
+      } catch (_) {
+        // Offline file:// fallback keeps DEFAULT_RULE_PACK active
+      } finally {
+        document.getElementById("ruleBadge").textContent =
+          `Rule Pack: ${activeRulePack.id} (${activeRulePack.effectiveDate})`;
+      }
+    }
+
+    function autoMap(headers) {
+      const lower = headers.map(h => h.toLowerCase().trim());
+      const aliases = activeRulePack.aliases || {};
+      const find = (keys) => {
+        const idx = lower.findIndex(h => keys.some(k => h.includes(k)));
+        return idx >= 0 ? String(idx) : "";
+      };
+      const setOpt = (id, val) => {
+        const el = document.getElementById(id);
+        el.innerHTML = `<option value="">-- none --</option>` + headers.map((h, i) => `<option value="${i}">${h || "Col " + (i + 1)}</option>`).join("");
+        el.value = val;
+      };
+      setOpt("colTin", find(aliases.tin || ["tin"]));
+      setOpt("colInv", find(aliases.invoiceNo || ["inv", "invoice", "doc"]));
+      setOpt("colDate", find(aliases.date || ["date", "inv_date"]));
+      setOpt("colBase", find(aliases.taxableValue || ["taxable", "base", "net", "amount"]));
+      setOpt("colVat", find(aliases.vat || ["vat"]));
+      setOpt("colTotal", find(aliases.total || ["total", "gross"]));
+    }
+
+    function runValidation() {
+      const tol = Math.max(0, Number(document.getElementById("toleranceInput").value) || activeRulePack.defaultToleranceLkr);
+      const tinRegex = new RegExp(activeRulePack.tinPattern || "^\\d{9}$");
+      const hardCap = activeRulePack.hardDriftCapLkr ?? 1.0;
+
+      const map = {
+        tin: document.getElementById("colTin").value,
+        inv: document.getElementById("colInv").value,
+        date: document.getElementById("colDate").value,
+        base: document.getElementById("colBase").value,
+        vat: document.getElementById("colVat").value,
+        total: document.getElementById("colTotal").value
+      };
+
+      const issues = [];
+      const rowMeta = state.rows.map(() => ({ severity: "ok", cells: {} }));
+      const seenExact = new Map(), seenInv = new Map(), seenNear = new Map();
+
+      const addIssue = (rIdx, cIdx, code, severity, msg) => {
+        issues.push({ row: rIdx + 2, col: cIdx >= 0 ? state.headers[cIdx] || `Col ${cIdx + 1}` : "FILE", code, severity, msg });
+        if (rIdx >= 0) {
+          const rm = rowMeta[rIdx];
+          if (severity === "error") rm.severity = "error";
+          else if (severity === "warn" && rm.severity !== "error") rm.severity = "warn";
+          if (cIdx >= 0) {
+            const prev = rm.cells[cIdx];
+            if (!prev || severity === "error") rm.cells[cIdx] = severity;
+          }
+        }
+      };
+
+      if (state.hasBom) addIssue(-1, -1, "ENC-01", "warn", "UTF-8 BOM detected; will be stripped on Cleaned CSV export.");
+
+      state.rows.forEach((cells, r) => {
+        if (cells.length !== state.headers.length) {
+          addIssue(r, -1, "CSV-01", "error", `Expected ${state.headers.length} columns, found ${cells.length}.`);
+        }
+        const get = (k) => (map[k] !== "" ? (cells[+map[k]] ?? "") : "");
+        const tin = get("tin").trim();
+        if (map.tin !== "" && !tinRegex.test(tin)) {
+          addIssue(r, +map.tin, "TIN-01", "error", `Invalid 9-digit TIN "${tin}".`);
+        }
+        const dt = get("date").trim();
+        if (map.date !== "" && !isValidIsoDate(dt)) {
+          addIssue(r, +map.date, "DAT-01", "error", `Date "${dt}" is not a valid YYYY-MM-DD calendar date.`);
+        }
+        const base = parseNumber(get("base")), vat = parseNumber(get("vat")), total = parseNumber(get("total"));
+        if (map.base !== "" && map.vat !== "" && !Number.isNaN(base) && !Number.isNaN(vat)) {
+          const expectedVat = base * activeRulePack.vatRate;
+          const diff = Math.abs(vat - expectedVat);
+          if (diff > Math.max(tol, hardCap)) addIssue(r, +map.vat, "MTH-01", "error", `VAT ${vat} vs ${activeRulePack.vatRate * 100}% expected ${expectedVat.toFixed(2)}.`);
+          else if (diff > tol) addIssue(r, +map.vat, "MTH-01", "warn", `VAT rounding drift ${diff.toFixed(2)} (> ${tol}).`);
+        }
+        if (map.base !== "" && map.vat !== "" && map.total !== "" && !Number.isNaN(base) && !Number.isNaN(vat) && !Number.isNaN(total)) {
+          if (Math.abs((base + vat) - total) > tol) {
+            addIssue(r, +map.total, "MTH-01", "error", `Total ${total} != Base+VAT (${(base + vat).toFixed(2)}).`);
+          }
+        }
+        const exactKey = JSON.stringify(cells);
+        if (seenExact.has(exactKey)) addIssue(r, -1, "DUP-01", "error", `Exact duplicate of row ${seenExact.get(exactKey) + 2}.`);
+        else seenExact.set(exactKey, r);
+
+        const inv = get("inv").trim();
+        if (inv) {
+          if (seenInv.has(inv)) addIssue(r, map.inv !== "" ? +map.inv : -1, "DUP-01", "error", `Duplicate invoice "${inv}" (first at row ${seenInv.get(inv) + 2}).`);
+          else seenInv.set(inv, r);
+        }
+        const nearKey = `${tin}|${dt}|${Number.isNaN(total) ? "" : total.toFixed(2)}`;
+        if (tin && dt && !Number.isNaN(total)) {
+          if (seenNear.has(nearKey)) addIssue(r, -1, "DUP-01", "warn", `Near-duplicate TIN+Date+Total matching row ${seenNear.get(nearKey) + 2}.`);
+          else seenNear.set(nearKey, r);
+        }
+      });
+
+      state.issues = issues;
+      state.rowMeta = rowMeta;
+      render();
+    }
+
+    function render() {
+      const errCount = state.issues.filter(i => i.severity === "error").length;
+      const warnCount = state.issues.filter(i => i.severity === "warn").length;
+      const cleanRows = state.rowMeta.filter(m => m.severity === "ok").length;
+
+      document.getElementById("statRows").textContent = state.rows.length;
+      document.getElementById("statValid").textContent = cleanRows;
+      document.getElementById("statErr").textContent = errCount;
+      document.getElementById("statWarn").textContent = warnCount;
+      document.getElementById("exportCleanBtn").disabled = !state.headers.length;
+      document.getElementById("exportReportBtn").disabled = !state.headers.length;
+
+      const thead = document.querySelector("#grid thead");
+      const tbody = document.querySelector("#grid tbody");
+      thead.innerHTML = "<tr><th>Row</th>" + state.headers.map(h => `<th>${esc(h)}</th>`).join("") + "</tr>";
+
+      const frag = document.createDocumentFragment();
+      let shown = 0;
+      state.rows.forEach((cells, r) => {
+        const sev = state.rowMeta[r]?.severity || "ok";
+        if (state.filter === "err" && sev !== "error") return;
+        if (state.filter === "warn" && sev === "ok") return;
+        shown++;
+        const tr = document.createElement("tr");
+        if (sev === "error") tr.className = "row-err";
+        else if (sev === "warn") tr.className = "row-warn";
+        tr.innerHTML = `<td>${r + 2}</td>` + state.headers.map((_, c) => {
+          const cs = state.rowMeta[r]?.cells[c];
+          const cls = cs === "error" ? ' class="cell-err"' : cs === "warn" ? ' class="cell-warn"' : "";
+          return `<td${cls}>${esc(cells[c] ?? "")}</td>`;
+        }).join("");
+        frag.appendChild(tr);
+      });
+      tbody.innerHTML = "";
+      tbody.appendChild(frag);
+      document.getElementById("metaInfo").textContent = `Showing ${shown} of ${state.rows.length} rows`;
+
+      const issuesEl = document.getElementById("issuesList");
+      issuesEl.innerHTML = state.issues.slice(0, 100).map(i =>
+        `<div class="issue ${i.severity}"><strong>[${i.code}]</strong> Row ${i.row} · ${esc(i.col)} — ${esc(i.msg)}</div>`
+      ).join("");
+    }
+
+    function esc(s) {
+      return String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+    }
+
+    function downloadText(filename, content, mime = "text/csv;charset=utf-8") {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = filename; a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    async function handleFile(file) {
+      const buf = await file.arrayBuffer();
+      state.hasBom = detectBom(buf);
+      const text = new TextDecoder("utf-8").decode(state.hasBom ? buf.slice(3) : buf);
+      const parsed = parseCsv(text);
+      state.fileName = file.name;
+      state.headers = parsed[0] || [];
+      state.rows = parsed.slice(1);
+      document.getElementById("fileBanner").textContent =
+        `Loaded "${file.name}" (${state.hasBom ? "UTF-8 with BOM" : "Clean UTF-8 without BOM"}).`;
+      autoMap(state.headers);
+      runValidation();
+    }
+
+    const dz = document.getElementById("dropzone");
+    const fi = document.getElementById("fileInput");
+    dz.addEventListener("click", () => fi.click());
+    dz.addEventListener("dragover", e => { e.preventDefault(); dz.classList.add("dragover"); });
+    dz.addEventListener("dragleave", () => dz.classList.remove("dragover"));
+    dz.addEventListener("drop", e => { e.preventDefault(); dz.classList.remove("dragover"); if (e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]); });
+    fi.addEventListener("change", () => { if (fi.files[0]) handleFile(fi.files[0]); });
+
+    ["toleranceInput", "colTin", "colInv", "colDate", "colBase", "colVat", "colTotal"].forEach(id =>
+      document.getElementById(id).addEventListener("change", runValidation)
+    );
+
+    const setFilter = (f, btnId) => {
+      state.filter = f;
+      document.querySelectorAll(".filters button").forEach(b => b.classList.remove("active"));
+      document.getElementById(btnId).classList.add("active");
+      runValidation();
+    };
+    document.getElementById("filterAll").onclick = () => setFilter("all", "filterAll");
+    document.getElementById("filterErr").onclick = () => setFilter("err", "filterErr");
+    document.getElementById("filterWarn").onclick = () => setFilter("warn", "filterWarn");
+
+    document.getElementById("exportCleanBtn").onclick = () => {
+      const eol = document.getElementById("eolSelect").value;
+      const csv = buildCleanCsv(state.headers, state.rows, eol);
+      downloadText(`cleaned_${state.fileName || "ramis_schedule.csv"}`, csv);
+    };
+
+    document.getElementById("exportReportBtn").onclick = () => {
+      downloadText(
+        `validation_report_${state.fileName || "schedule"}.json`,
+        JSON.stringify({ rulePack: activeRulePack, fileName: state.fileName, hasBom: state.hasBom, issues: state.issues }, null, 2),
+        "application/json"
+      );
+    };
+
+    document.getElementById("sampleBtn").onclick = () => {
+      const sample = [
+        "tin,invoice_no,inv_date,description,taxable_value,vat,total",
+        '123456789,INV-001,2026-12-01,"Audit fee, Q4",100000,18000,118000',
+        '12345,INV-002,2026-02-29,Bad TIN & leap day,50000,9000,59000',
+        '123456789,INV-001,2026-12-01,"Duplicate invoice",100000,18000,118000',
+        '987654321,INV-003,2026-12-10,Rounding drift,100000,18000.20,118000.20'
+      ].join("\n");
+      const bytes = new Uint8Array([0xEF, 0xBB, 0xBF, ...new TextEncoder().encode(sample)]);
+      handleFile(new File([bytes], "synthetic_ramis_sample.csv", { type: "text/csv" }));
+    };
+
+    await loadRulePack();
+  </script>
+</body>
+</html>

@@ -1,0 +1,27 @@
+{
+  "rulePackId": "LK-APIT-PAYE-PRE-2026.1-DRAFT",
+  "module": "apit-paye-schedule",
+  "gazetteRef": "Draft template — verify against current IRD APIT/PAYE tax tables and filing rules",
+  "effectiveDate": "2026-01-01",
+  "status": "draft-template",
+  "disclaimer": "Local pre-validation only; keep raw payroll exports off public repos and cloud servers.",
+  "checks": {
+    "encodingBom": { "enabled": true, "severity": "warn" },
+    "rowWidth": { "enabled": true, "severity": "error" },
+    "payPeriodFormat": { "enabled": true, "pattern": "^\\d{4}-\\d{2}$", "severity": "error" },
+    "duplicates": {
+      "enabled": true,
+      "exactRowSeverity": "error",
+      "employeePeriodSeverity": "error"
+    },
+    "mathToleranceLkr": 0.05
+  },
+  "columnAliases": {
+    "employeeId": ["emp_id", "employee_id", "staff_no", "tin"],
+    "period": ["period", "pay_period", "month", "tax_month"],
+    "grossPay": ["gross", "gross_pay", "gross_earnings"],
+    "taxablePay": ["taxable", "taxable_income", "taxable_pay"],
+    "apitDeducted": ["apit", "paye", "tax_deducted"],
+    "netPay": ["net", "net_pay"]
+  }
+}

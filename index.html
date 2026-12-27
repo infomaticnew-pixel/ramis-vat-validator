@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RAMIS &amp; Tax Pre-Validator Suite (Local-Only)</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --panel-2: #0b1220;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --border: #334155;
+      --accent: #38bdf8;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    header {
+      border-bottom: 1px solid var(--border);
+      background: var(--panel-2);
+      padding: 20px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    header h1 { margin: 0; font-size: 1.25rem; }
+    header p { margin: 4px 0 0; color: var(--muted); font-size: 0.88rem; }
+    .badge {
+      font-size: 0.78rem;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: rgba(34, 197, 94, 0.14);
+      color: #86efac;
+      font-weight: 600;
+    }
+    main { max-width: 1120px; margin: 24px auto; padding: 0 20px 56px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 16px; }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+    }
+    .tag {
+      display: inline-block;
+      font-size: 0.73rem;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 6px;
+      margin-bottom: 8px;
+      background: rgba(56, 189, 248, 0.14);
+      color: #7dd3fc;
+    }
+    .tag.draft { background: rgba(245, 158, 11, 0.16); color: #fcd34d; }
+    .card h2 { margin: 0 0 6px; font-size: 1.05rem; }
+    .card p { margin: 0; color: var(--muted); font-size: 0.88rem; }
+    a.btn {
+      display: inline-block;
+      text-align: center;
+      text-decoration: none;
+      padding: 9px 12px;
+      border-radius: 8px;
+      background: #0284c7;
+      color: #fff;
+      font-weight: 600;
+      font-size: 0.9rem;
+    }
+    a.btn.secondary {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+    .rules-box {
+      margin-top: 24px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+    }
+    .rules-box h3 { margin: 0 0 10px; font-size: 1rem; }
+    ul { margin: 0; padding-left: 18px; color: var(--muted); font-size: 0.88rem; }
+    .disclaimer {
+      margin-top: 18px;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Browser-Based Tax &amp; CSV Pre-Validators</h1>
+      <p>100% client-side Sri Lanka accounting &amp; audit companion suite — zero uploads, zero subscriptions</p>
+    </div>
+    <span class="badge">Zero-Upload / Local-Only</span>
+  </header>
+
+  <main>
+    <div class="grid">
+      <article class="card">
+        <div>
+          <span class="tag">Anchor Tool</span>
+          <h2>RAMIS VAT &amp; Schedule Pre-Validator</h2>
+          <p>Checks UTF-8 BOM, 9-digit TINs, ISO dates, 18% VAT math &amp; tolerances, duplicates, and exports clean BOM-free CSVs.</p>
+        </div>
+        <a class="btn" href="./vat-validator-v1.html">Open VAT Validator</a>
+      </article>
+
+      <article class="card">
+        <div>
+          <span class="tag">Companion Module</span>
+          <h2>Client Document Intake Checklist</h2>
+          <p>Tracks filing-cycle readiness locally in browser storage and exports sign-off JSON or CSV snapshots.</p>
+        </div>
+        <a class="btn secondary" href="./modules/intake-checklist.html">Open Intake Checklist</a>
+      </article>
+
+      <article class="card">
+        <div>
+          <span class="tag">Companion Module</span>
+          <h2>Bank-to-Ledger Reconciliation Helper</h2>
+          <p>Matches two local CSVs by amount and date window, highlights unmatched rows, and exports a review report.</p>
+        </div>
+        <a class="btn secondary" href="./modules/bank-reconcile.html">Open Reconciliation</a>
+      </article>
+
+      <article class="card">
+        <div>
+          <span class="tag draft">Rule-Pack Draft</span>
+          <h2>WHT, SSCL &amp; APIT/PAYE Rule Specs</h2>
+          <p>JSON rule-pack templates ready to wire into the shared core after confirming current IRD circulars.</p>
+        </div>
+        <a class="btn secondary" href="./rules/wht-sscl.json">View WHT/SSCL JSON</a>
+      </article>
+    </div>
+
+    <section class="rules-box">
+      <h3>Rule-Pack &amp; Repo Guardrails</h3>
+      <ul>
+        <li><strong>Rule versions:</strong> <code>vat-schedule.json</code>, <code>wht-sscl.json</code>, and <code>apit-paye.json</code> are marked <code>draft-template</code> until verified against current IRD circulars.</li>
+        <li><strong>No raw client data in Git:</strong> Keep <code>*.csv</code> and <code>*.xlsx</code> ignored; only synthetic fixtures belong in repositories.</li>
+        <li><strong>Verification:</strong> Open DevTools → Network while testing to confirm zero outbound uploads.</li>
+      </ul>
+    </section>
+
+    <p class="disclaimer">
+      <strong>Disclaimer:</strong> Pre-validation and reconciliation helpers reduce formatting rework locally; they do not replace official IRD/RAMIS portal checks or statutory audit sign-off.
+    </p>
+  </main>
+</body>
+</html>

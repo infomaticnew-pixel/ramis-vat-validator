@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bank-to-Ledger Reconciliation Helper (Local-Only)</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --panel-2: #0b1220;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --border: #334155;
+      --accent: #38bdf8;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+    header {
+      border-bottom: 1px solid var(--border);
+      background: var(--panel-2);
+      padding: 16px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .brand h1 { margin: 0; font-size: 1.15rem; }
+    .brand p { margin: 2px 0 0; color: var(--muted); font-size: 0.85rem; }
+    .badge {
+      font-size: 0.78rem;
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: rgba(34, 197, 94, 0.12);
+      color: #86efac;
+      font-weight: 600;
+    }
+    main { max-width: 1200px; margin: 20px auto; padding: 0 20px 48px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+    label { display: block; font-size: 0.78rem; color: var(--muted); margin-bottom: 4px; }
+    input, select, button {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      font-size: 0.88rem;
+    }
+    button { cursor: pointer; font-weight: 600; background: #0284c7; border-color: #0369a1; }
+    button.secondary { background: var(--panel-2); border-color: var(--border); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .cols { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
+    .stats { display: flex; flex-wrap: wrap; gap: 10px; margin: 12px 0; }
+    .stat {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 14px;
+      min-width: 140px;
+    }
+    .stat .num { font-size: 1.25rem; font-weight: 700; }
+    .stat.ok .num { color: #86efac; }
+    .stat.warn .num { color: #fcd34d; }
+    .table-wrap { overflow: auto; max-height: 440px; border: 1px solid var(--border); border-radius: 8px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.83rem; }
+    th, td { border-bottom: 1px solid var(--border); padding: 7px 10px; text-align: left; white-space: nowrap; }
+    th { position: sticky; top: 0; background: var(--panel-2); }
+    tr.matched { background: rgba(34, 197, 94, 0.08); }
+    tr.unmatched { background: rgba(245, 158, 11, 0.12); }
+    .disclaimer { font-size: 0.78rem; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>Bank-to-Ledger Reconciliation Helper</h1>
+      <p>100% client-side matching by amount + date window (zero uploads)</p>
+    </div>
+    <span class="badge">Zero-Upload / Local-Only</span>
+  </header>
+
+  <main>
+    <div class="grid-2">
+      <section class="card">
+        <strong>1. Bank Statement CSV</strong>
+        <div style="margin-top:8px;"><input id="bankFile" type="file" accept=".csv,text/csv" /></div>
+        <div class="cols">
+          <div><label for="bDate">Date</label><select id="bDate"></select></div>
+          <div><label for="bAmt">Amount</label><select id="bAmt"></select></div>
+          <div><label for="bDesc">Memo/Ref</label><select id="bDesc"></select></div>
+        </div>
+      </section>
+
+      <section class="card">
+        <strong>2. Accounting Ledger CSV</strong>
+        <div style="margin-top:8px;"><input id="ledgerFile" type="file" accept=".csv,text/csv" /></div>
+        <div class="cols">
+          <div><label for="lDate">Date</label><select id="lDate"></select></div>
+          <div><label for="lAmt">Amount</label><select id="lAmt"></select></div>
+          <div><label for="lDesc">Ref/Desc</label><select id="lDesc"></select></div>
+        </div>
+      </section>
+    </div>
+
+    <section class="card">
+      <div class="grid-2" style="align-items:end;">
+        <div class="cols" style="margin-top:0;">
+          <div>
+            <label for="dayWindow">Date Window (± days)</label>
+            <input id="dayWindow" type="number" min="0" max="30" value="3" />
+          </div>
+          <div>
+            <label for="amtTol">Amount Tolerance</label>
+            <input id="amtTol" type="number" step="0.01" min="0" value="0.05" />
+          </div>
+          <div>
+            <label for="statusFilter">Show Rows</label>
+            <select id="statusFilter">
+              <option value="all">All</option>
+              <option value="unmatched">Unmatched Only</option>
+              <option value="matched">Matched Only</option>
+            </select>
+          </div>
+        </div>
+        <div class="cols" style="margin-top:0;">
+          <button id="runBtn" type="button">Run Reconciliation</button>
+          <button id="demoBtn" type="button" class="secondary">Load Sample</button>
+          <button id="exportBtn" type="button" class="secondary" disabled>Export Report CSV</button>
+        </div>
+      </div>
+
+      <div class="stats">
+        <div class="stat ok"><div class="num" id="sMatched">0</div><div>Matched Pairs</div></div>
+        <div class="stat warn"><div class="num" id="sBankUn">0</div><div>Unmatched Bank</div></div>
+        <div class="stat warn"><div class="num" id="sLedgerUn">0</div><div>Unmatched Ledger</div></div>
+      </div>
+
+      <div class="table-wrap">
+        <table id="resTable">
+          <thead>
+            <tr><th>Status</th><th>Source</th><th>Date</th><th>Amount</th><th>Description</th><th>Matched With</th></tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <p class="disclaimer">
+      <strong>Privacy &amp; Compliance Note:</strong> Reconciliation runs in browser memory only. Pre-matching helps reviewers spot timing gaps and missing entries; it does not replace formal audit sign-off or official IRD/RAMIS checks.
+    </p>
+  </main>
+
+  <script>
+    const state = {
+      bank: { headers: [], rows: [] },
+      ledger: { headers: [], rows: [] },
+      results: []
+    };
+
+    function parseCsv(text) {
+      const clean = text.charCodeAt(0) === 0xFEFF ? text.slice(1) : text;
+      const rows = [];
+      let row = [], field = "", inQ = false;
+      for (let i = 0; i < clean.length; i++) {
+        const ch = clean[i], next = clean[i + 1];
+        if (inQ) {
+          if (ch === '"' && next === '"') { field += '"'; i++; }
+          else if (ch === '"') inQ = false;
+          else field += ch;
+        } else if (ch === '"') inQ = true;
+        else if (ch === ",") { row.push(field); field = ""; }
+        else if (ch === "\r" && next === "\n") { row.push(field); rows.push(row); row = []; field = ""; i++; }
+        else if (ch === "\n" || ch === "\r") { row.push(field); rows.push(row); row = []; field = ""; }
+        else field += ch;
+      }
+      if (field.length || row.length) { row.push(field); rows.push(row); }
+      while (rows.length && rows[rows.length - 1].every(c => c.trim() === "")) rows.pop();
+      return { headers: rows[0] || [], rows: rows.slice(1) };
+    }
+
+    function fillSelects(headers, ids, hints) {
+      const lower = headers.map(h => h.toLowerCase());
+      ids.forEach((id, idx) => {
+        const el = document.getElementById(id);
+        el.innerHTML = `<option value="">--</option>` + headers.map((h, i) => `<option value="${i}">${h}</option>`).join("");
+        const match = lower.findIndex(h => hints[idx].some(k => h.includes(k)));
+        if (match >= 0) el.value = String(match);
+      });
+    }
+
+    function parseNum(v) {
+      const n = Number(String(v ?? "").replace(/,/g, "").trim());
+      return Number.isFinite(n) ? n : NaN;
+    }
+
+    function parseDayMs(s) {
+      const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s ?? "").trim());
+      if (!m) return NaN;
+      return Date.UTC(+m[1], +m[2] - 1, +m[3]);
+    }
+
+    function reconcile() {
+      const winMs = (Math.max(0, Number(document.getElementById("dayWindow").value) || 0)) * 86400000;
+      const amtTol = Math.max(0, Number(document.getElementById("amtTol").value) || 0);
+
+      const bD = +document.getElementById("bDate").value, bA = +document.getElementById("bAmt").value, bM = +document.getElementById("bDesc").value;
+      const lD = +document.getElementById("lDate").value, lA = +document.getElementById("lAmt").value, lM = +document.getElementById("lDesc").value;
+
+      const bankItems = state.bank.rows.map((r, i) => ({
+        idx: i + 2, date: r[bD] ?? "", ms: parseDayMs(r[bD]), amt: parseNum(r[bA]), desc: r[bM] ?? "", matched: false
+      }));
+      const ledgerItems = state.ledger.rows.map((r, i) => ({
+        idx: i + 2, date: r[lD] ?? "", ms: parseDayMs(r[lD]), amt: parseNum(r[lA]), desc: r[lM] ?? "", matched: false
+      }));
+
+      const results = [];
+      let matchedPairs = 0;
+
+      for (const b of bankItems) {
+        if (Number.isNaN(b.amt)) continue;
+        const candidate = ledgerItems.find(l => {
+          if (l.matched || Number.isNaN(l.amt)) return false;
+          const amtOk = Math.abs(b.amt - l.amt) <= amtTol;
+          const dateOk = Number.isNaN(b.ms) || Number.isNaN(l.ms) || Math.abs(b.ms - l.ms) <= winMs;
+          return amtOk && dateOk;
+        });
+        if (candidate) {
+          b.matched = true;
+          candidate.matched = true;
+          matchedPairs++;
+          results.push({ status: "MATCHED", source: "BANK+LEDGER", date: b.date, amt: b.amt, desc: b.desc, ref: `Ledger row ${candidate.idx} (${candidate.date})` });
+        }
+      }
+
+      let bankUn = 0, ledgerUn = 0;
+      for (const b of bankItems) if (!b.matched) { bankUn++; results.push({ status: "UNMATCHED", source: "BANK", date: b.date, amt: b.amt, desc: b.desc, ref: `Bank row ${b.idx}` }); }
+      for (const l of ledgerItems) if (!l.matched) { ledgerUn++; results.push({ status: "UNMATCHED", source: "LEDGER", date: l.date, amt: l.amt, desc: l.desc, ref: `Ledger row ${l.idx}` }); }
+
+      state.results = results;
+      document.getElementById("sMatched").textContent = matchedPairs;
+      document.getElementById("sBankUn").textContent = bankUn;
+      document.getElementById("sLedgerUn").textContent = ledgerUn;
+      document.getElementById("exportBtn").disabled = results.length === 0;
+      renderTable();
+    }
+
+    function renderTable() {
+      const f = document.getElementById("statusFilter").value;
+      const rows = state.results.filter(r => f === "all" || (f === "matched" && r.status === "MATCHED") || (f === "unmatched" && r.status === "UNMATCHED"));
+      const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+      document.querySelector("#resTable tbody").innerHTML = rows.map(r => `
+        <tr class="${r.status === "MATCHED" ? "matched" : "unmatched"}">
+          <td>${r.status}</td><td>${r.source}</td><td>${esc(r.date)}</td><td>${esc(r.amt)}</td><td>${esc(r.desc)}</td><td>${esc(r.ref)}</td>
+        </tr>
+      `).join("");
+    }
+
+    async function loadInput(file, target, ids) {
+      const parsed = parseCsv(await file.text());
+      state[target] = parsed;
+      fillSelects(parsed.headers, ids, [["date"], ["amt", "amount", "debit", "credit"], ["desc", "memo", "ref", "narration"]]);
+    }
+
+    document.getElementById("bankFile").addEventListener("change", e => e.target.files[0] && loadInput(e.target.files[0], "bank", ["bDate", "bAmt", "bDesc"]));
+    document.getElementById("ledgerFile").addEventListener("change", e => e.target.files[0] && loadInput(e.target.files[0], "ledger", ["lDate", "lAmt", "lDesc"]));
+    document.getElementById("runBtn").onclick = reconcile;
+    document.getElementById("statusFilter").onchange = renderTable;
+
+    document.getElementById("demoBtn").onclick = () => {
+      state.bank = parseCsv("date,amount,memo\n2026-12-01,118000,TRF INV-001\n2026-12-04,50000,ATM FEE");
+      state.ledger = parseCsv("date,amount,ref\n2026-12-02,118000,INV-001\n2026-12-06,25000,INV-009");
+      fillSelects(state.bank.headers, ["bDate", "bAmt", "bDesc"], [["date"], ["amount"], ["memo"]]);
+      fillSelects(state.ledger.headers, ["lDate", "lAmt", "lDesc"], [["date"], ["amount"], ["ref"]]);
+      reconcile();
+    };
+
+    document.getElementById("exportBtn").onclick = () => {
+      const esc = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
+      const lines = ["status,source,date,amount,description,matched_with", ...state.results.map(r => [r.status, r.source, r.date, r.amt, esc(r.desc), esc(r.ref)].join(","))];
+      const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = "bank_ledger_reconciliation.csv"; a.click();
+      URL.revokeObjectURL(url);
+    };
+  </script>
+</body>
+</html>

@@ -1,0 +1,37 @@
+{
+  "rulePackId": "LK-WHT-SSCL-PRE-2026.1-DRAFT",
+  "module": "wht-sscl-schedule",
+  "gazetteRef": "Draft template — verify against latest IRD WHT & SSCL circulars before sign-off",
+  "effectiveDate": "2026-01-01",
+  "status": "draft-template",
+  "disclaimer": "Pre-validation only; does not replace official IRD/RAMIS portal checks or statutory sign-off.",
+  "checks": {
+    "encodingBom": { "enabled": true, "severity": "warn" },
+    "rowWidth": { "enabled": true, "severity": "error" },
+    "tin9Digit": { "enabled": true, "pattern": "^\\d{9}$", "severity": "error" },
+    "isoDate": { "enabled": true, "format": "YYYY-MM-DD", "severity": "error" },
+    "duplicates": {
+      "enabled": true,
+      "exactRowSeverity": "error",
+      "certificateOrDocSeverity": "error",
+      "nearDuplicateSeverity": "warn"
+    },
+    "mathToleranceLkr": 0.05
+  },
+  "configurableRates": {
+    "ssclDefaultRate": 0.025,
+    "whtProfiles": {
+      "service_fee": { "rate": 0.05, "requiresConfirmation": true },
+      "rent": { "rate": 0.1, "requiresConfirmation": true },
+      "dividend": { "rate": 0.15, "requiresConfirmation": true }
+    }
+  },
+  "columnAliases": {
+    "tin": ["tin", "payee_tin", "withholding_tin"],
+    "docNo": ["cert_no", "certificate_no", "voucher_no", "invoice_no"],
+    "date": ["payment_date", "date", "doc_date"],
+    "grossAmount": ["gross", "gross_amount", "base_amount"],
+    "taxAmount": ["wht", "sscl", "tax_deducted", "levy_amount"],
+    "netAmount": ["net", "net_amount", "paid_amount"]
+  }
+}

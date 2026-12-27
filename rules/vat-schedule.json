@@ -1,0 +1,33 @@
+{
+  "rulePackId": "LK-RAMIS-VAT-PRE-2026.1",
+  "module": "ramis-vat-schedule",
+  "gazetteRef": "Gazette Extraordinary No. 2481/22 (verify current IRD circulars)",
+  "effectiveDate": "2026-01-01",
+  "status": "draft-template",
+  "disclaimer": "Pre-validation only; does not replace official IRD/RAMIS portal checks or statutory sign-off.",
+  "vat": {
+    "rate": 0.18,
+    "defaultToleranceLkr": 0.05,
+    "hardDriftCapLkr": 1.0
+  },
+  "checks": {
+    "encodingBom": { "enabled": true, "severity": "warn" },
+    "rowWidth": { "enabled": true, "severity": "error" },
+    "tin9Digit": { "enabled": true, "pattern": "^\\d{9}$", "severity": "error" },
+    "isoDate": { "enabled": true, "format": "YYYY-MM-DD", "severity": "error" },
+    "duplicates": {
+      "enabled": true,
+      "exactRowSeverity": "error",
+      "invoiceNoSeverity": "error",
+      "nearDuplicateSeverity": "warn"
+    }
+  },
+  "columnAliases": {
+    "tin": ["tin", "taxpayer_tin", "supplier_tin", "buyer_tin"],
+    "invoiceNo": ["inv", "invoice", "invoice_no", "doc_no"],
+    "date": ["date", "inv_date", "invoice_date"],
+    "taxableValue": ["taxable", "base", "net", "amount"],
+    "vat": ["vat", "vat_amount"],
+    "total": ["total", "gross", "grand_total"]
+  }
+}

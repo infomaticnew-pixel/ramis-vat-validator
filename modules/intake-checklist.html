@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Client Document Intake Checklist (Local-Only)</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --panel-2: #0b1220;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --border: #334155;
+      --accent: #38bdf8;
+      --ok: #22c55e;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+    header {
+      border-bottom: 1px solid var(--border);
+      background: var(--panel-2);
+      padding: 16px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .brand h1 { margin: 0; font-size: 1.15rem; }
+    .brand p { margin: 2px 0 0; color: var(--muted); font-size: 0.85rem; }
+    .badge {
+      font-size: 0.78rem;
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: rgba(34, 197, 94, 0.12);
+      color: #86efac;
+      font-weight: 600;
+    }
+    main { max-width: 960px; margin: 20px auto; padding: 0 20px 48px; }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+    .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
+    label { display: block; font-size: 0.78rem; color: var(--muted); margin-bottom: 4px; }
+    input, button {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      font-size: 0.88rem;
+    }
+    button { cursor: pointer; font-weight: 600; background: #0284c7; border-color: #0369a1; }
+    button.secondary { background: var(--panel-2); border-color: var(--border); }
+    .checklist { display: grid; gap: 8px; margin-top: 12px; }
+    .item {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+    }
+    .item input[type="checkbox"] { width: auto; margin-top: 3px; }
+    .item-title { font-weight: 600; font-size: 0.92rem; }
+    .item-note { color: var(--muted); font-size: 0.8rem; }
+    .progress {
+      height: 10px;
+      border-radius: 999px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      overflow: hidden;
+      margin: 10px 0 4px;
+    }
+    .progress > div {
+      height: 100%;
+      background: var(--ok);
+      width: 0%;
+      transition: width 0.2s ease;
+    }
+    .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+    .actions button { width: auto; padding: 8px 14px; }
+    .disclaimer { font-size: 0.78rem; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>Client Document Intake Checklist</h1>
+      <p>Local-only readiness tracker for filing cycles (stored in browser localStorage)</p>
+    </div>
+    <span class="badge">Zero-Upload / Local-Only</span>
+  </header>
+
+  <main>
+    <section class="card">
+      <div class="row">
+        <div>
+          <label for="clientName">Client Label (Use anonymized code for demos)</label>
+          <input id="clientName" type="text" placeholder="e.g., CLIENT-A-2026-12" />
+        </div>
+        <div>
+          <label for="period">Tax Period (YYYY-MM)</label>
+          <input id="period" type="text" value="2026-12" />
+        </div>
+        <div>
+          <label for="reviewer">Prepared / Reviewed By</label>
+          <input id="reviewer" type="text" placeholder="Initials or role" />
+        </div>
+      </div>
+
+      <div style="margin-top: 14px;">
+        <div style="display:flex; justify-content:space-between; font-size:0.85rem;">
+          <strong>Intake Readiness</strong>
+          <span id="progressText">0 / 0 completed</span>
+        </div>
+        <div class="progress"><div id="progressBar"></div></div>
+      </div>
+
+      <div id="checklist" class="checklist"></div>
+
+      <div class="actions">
+        <button id="exportJsonBtn" type="button">Export Sign-Off JSON</button>
+        <button id="exportCsvBtn" type="button" class="secondary">Export Checklist CSV</button>
+        <button id="resetBtn" type="button" class="secondary">Reset Checks</button>
+      </div>
+    </section>
+
+    <p class="disclaimer">
+      <strong>Privacy &amp; Compliance Note:</strong> Checklist state stays on this device only. Avoid entering real client PII or raw TINs if sharing screenshots or screen recordings. Pre-intake tracking does not replace official IRD/RAMIS portal sign-off.
+    </p>
+  </main>
+
+  <script>
+    const ITEMS = [
+      { id: "vat_out", title: "Output / Sales Schedule CSV", note: "Exported from accounting ledger; ready for BOM & 18% VAT pre-check" },
+      { id: "vat_in", title: "Input / Purchase Schedule CSV", note: "Supplier 9-digit TINs and invoice dates verified against source vouchers" },
+      { id: "gazette_inv", title: "Tax Invoice Sample Check (Gazette 2481/22)", note: "Spot-checked required invoice fields and tax breakdowns" },
+      { id: "bank_stmt", title: "Bank Statements & Ledger Export", note: "Matching date range for bank-to-ledger reconciliation" },
+      { id: "wht_sscl", title: "WHT Certificates & SSCL Working", note: "Draft withholding/levy schedule confirmed against circulars" },
+      { id: "apit_paye", title: "APIT / PAYE Summary (Local Only)", note: "Payroll schedule reconciled off-cloud before filing" },
+      { id: "partner_sign", title: "Reviewer / Partner Sign-Off Note", note: "Exceptions documented with plain-English resolution notes" }
+    ];
+
+    const STORAGE_KEY = "ramis_suite_intake_v1";
+    const state = loadState();
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (_) {}
+      return { clientName: "", period: "2026-12", reviewer: "", checked: {} };
+    }
+
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) {}
+    }
+
+    function render() {
+      document.getElementById("clientName").value = state.clientName || "";
+      document.getElementById("period").value = state.period || "2026-12";
+      document.getElementById("reviewer").value = state.reviewer || "";
+
+      const container = document.getElementById("checklist");
+      container.innerHTML = "";
+      let done = 0;
+
+      ITEMS.forEach((item) => {
+        const isChecked = Boolean(state.checked[item.id]);
+        if (isChecked) done++;
+        const label = document.createElement("label");
+        label.className = "item";
+        label.innerHTML = `
+          <input type="checkbox" ${isChecked ? "checked" : ""} />
+          <div>
+            <div class="item-title">${item.title}</div>
+            <div class="item-note">${item.note}</div>
+          </div>
+        `;
+        label.querySelector("input").addEventListener("change", (e) => {
+          state.checked[item.id] = e.target.checked;
+          saveState();
+          render();
+        });
+        container.appendChild(label);
+      });
+
+      const pct = ITEMS.length ? Math.round((done / ITEMS.length) * 100) : 0;
+      document.getElementById("progressBar").style.width = `${pct}%`;
+      document.getElementById("progressText").textContent = `${done} / ${ITEMS.length} completed (${pct}%)`;
+    }
+
+    function downloadFile(name, content, mime) {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = name;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    ["clientName", "period", "reviewer"].forEach((id) => {
+      document.getElementById(id).addEventListener("input", (e) => {
+        state[id] = e.target.value;
+        saveState();
+      });
+    });
+
+    document.getElementById("exportJsonBtn").onclick = () => {
+      const payload = {
+        exportedAt: new Date().toISOString(),
+        clientName: state.clientName,
+        period: state.period,
+        reviewer: state.reviewer,
+        items: ITEMS.map((i) => ({ id: i.id, title: i.title, completed: Boolean(state.checked[i.id]) }))
+      };
+      downloadFile(`intake_${state.period || "period"}.json`, JSON.stringify(payload, null, 2), "application/json");
+    };
+
+    document.getElementById("exportCsvBtn").onclick = () => {
+      const esc = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+      const lines = [
+        ["client", "period", "reviewer", "item_id", "title", "completed"].join(","),
+        ...ITEMS.map((i) => [
+          esc(state.clientName),
+          esc(state.period),
+          esc(state.reviewer),
+          esc(i.id),
+          esc(i.title),
+          Boolean(state.checked[i.id]) ? "YES" : "NO"
+        ].join(","))
+      ];
+      downloadFile(`intake_${state.period || "period"}.csv`, lines.join("\n"), "text/csv;charset=utf-8");
+    };
+
+    document.getElementById("resetBtn").onclick = () => {
+      state.checked = {};
+      saveState();
+      render();
+    };
+
+    render();
+  </script>
+</body>
+</html>
